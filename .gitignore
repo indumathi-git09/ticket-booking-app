@@ -1,0 +1,21 @@
+# Build outputs
+user-service/user-service
+ticket-service/ticket-service
+frontend/dist/
+
+# Dependencies
+frontend/node_modules/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
