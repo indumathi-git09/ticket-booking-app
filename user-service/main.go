@@ -20,6 +20,7 @@ func main() {
 		log.Fatalf("Failed to connect to database: %v", err)
 	}
 	defer database.Close()
+	log.Println("Database connected successfully")
 
 	if err := db.Schema(database); err != nil {
 		log.Fatalf("Failed to create schema: %v", err)
