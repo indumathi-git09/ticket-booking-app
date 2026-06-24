@@ -3,8 +3,6 @@ package main
 import (
 	"log"
 
-	_ "github.com/jackc/pgx/v5"
-
 	"github.com/gin-gonic/gin"
 	"github.com/ticketbooking/user-service/config"
 	"github.com/ticketbooking/user-service/handlers"

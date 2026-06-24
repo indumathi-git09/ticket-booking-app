@@ -1,9 +1,8 @@
 package repository
 
 import (
+	"database/sql"
 	"errors"
-	"sync"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/ticketbooking/user-service/models"
@@ -15,111 +14,115 @@ var (
 )
 
 type UserRepository struct {
-	mu    sync.RWMutex
-	users []models.User
+	db *sql.DB
 }
 
-func NewUserRepository() *UserRepository {
-	return &UserRepository{users: []models.User{}}
+func NewUserRepository(db *sql.DB) *UserRepository {
+	return &UserRepository{db: db}
 }
 
 func (r *UserRepository) Seed() {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	now := time.Now()
-	r.users = []models.User{
-		{
-			ID:           "user-1",
-			FirstName:    "John",
-			LastName:     "Doe",
-			Email:        "john@example.com",
-			Phone:        "1234567890",
-			PasswordHash: "$2a$10$sBN7WM.zflYGAe226sKSae4bsRCehMi6cV/5OkvUjFILqX9E.9wf6",
-			CreatedAt:    now,
-			UpdatedAt:    now,
-		},
-		{
-			ID:           "user-2",
-			FirstName:    "Jane",
-			LastName:     "Smith",
-			Email:        "jane@example.com",
-			Phone:        "0987654321",
-			PasswordHash: "$2a$10$sBN7WM.zflYGAe226sKSae4bsRCehMi6cV/5OkvUjFILqX9E.9wf6",
-			CreatedAt:    now,
-			UpdatedAt:    now,
-		},
-	}
+	// Seed is handled by db.Seed() at startup
 }
 
 func (r *UserRepository) FindByEmail(email string) (*models.User, error) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	for i := range r.users {
-		if r.users[i].Email == email {
-			return &r.users[i], nil
-		}
+	var u models.User
+	err := r.db.QueryRow(
+		"SELECT id, first_name, last_name, email, phone, password_hash, created_at, updated_at FROM users WHERE email = $1",
+		email,
+	).Scan(&u.ID, &u.FirstName, &u.LastName, &u.Email, &u.Phone, &u.PasswordHash, &u.CreatedAt, &u.UpdatedAt)
+	if err == sql.ErrNoRows {
+		return nil, ErrUserNotFound
 	}
-	return nil, ErrUserNotFound
+	if err != nil {
+		return nil, err
+	}
+	return &u, nil
 }
 
 func (r *UserRepository) FindByID(id string) (*models.User, error) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	for i := range r.users {
-		if r.users[i].ID == id {
-			return &r.users[i], nil
-		}
+	var u models.User
+	err := r.db.QueryRow(
+		"SELECT id, first_name, last_name, email, phone, password_hash, created_at, updated_at FROM users WHERE id = $1",
+		id,
+	).Scan(&u.ID, &u.FirstName, &u.LastName, &u.Email, &u.Phone, &u.PasswordHash, &u.CreatedAt, &u.UpdatedAt)
+	if err == sql.ErrNoRows {
+		return nil, ErrUserNotFound
 	}
-	return nil, ErrUserNotFound
+	if err != nil {
+		return nil, err
+	}
+	return &u, nil
 }
 
 func (r *UserRepository) FindAll() ([]models.User, error) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	result := make([]models.User, len(r.users))
-	copy(result, r.users)
-	return result, nil
+	rows, err := r.db.Query("SELECT id, first_name, last_name, email, phone, password_hash, created_at, updated_at FROM users")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var users []models.User
+	for rows.Next() {
+		var u models.User
+		if err := rows.Scan(&u.ID, &u.FirstName, &u.LastName, &u.Email, &u.Phone, &u.PasswordHash, &u.CreatedAt, &u.UpdatedAt); err != nil {
+			return nil, err
+		}
+		users = append(users, u)
+	}
+	if users == nil {
+		users = []models.User{}
+	}
+	return users, nil
 }
 
 func (r *UserRepository) Create(user *models.User) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	for i := range r.users {
-		if r.users[i].Email == user.Email {
-			return ErrEmailAlreadyExists
-		}
-	}
 	if user.ID == "" {
 		user.ID = "user-" + uuid.New().String()[:8]
 	}
-	user.CreatedAt = time.Now()
-	user.UpdatedAt = time.Now()
-	r.users = append(r.users, *user)
+	err := r.db.QueryRow(
+		`INSERT INTO users (id, first_name, last_name, email, phone, password_hash, created_at, updated_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, NOW(), NOW())
+		 ON CONFLICT (email) DO NOTHING
+		 RETURNING id, created_at, updated_at`,
+		user.ID, user.FirstName, user.LastName, user.Email, user.Phone, user.PasswordHash,
+	).Scan(&user.ID, &user.CreatedAt, &user.UpdatedAt)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrEmailAlreadyExists
+	}
+	if err != nil {
+		return err
+	}
 	return nil
 }
 
 func (r *UserRepository) Update(user *models.User) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	for i := range r.users {
-		if r.users[i].ID == user.ID {
-			user.UpdatedAt = time.Now()
-			r.users[i] = *user
-			return nil
-		}
+	result, err := r.db.Exec(
+		"UPDATE users SET first_name=$1, last_name=$2, email=$3, phone=$4, updated_at=NOW() WHERE id=$5",
+		user.FirstName, user.LastName, user.Email, user.Phone, user.ID,
+	)
+	if err != nil {
+		return err
 	}
-	return ErrUserNotFound
+	rowsAffected, _ := result.RowsAffected()
+	if rowsAffected == 0 {
+		return ErrUserNotFound
+	}
+	return nil
 }
 
 func (r *UserRepository) UpdatePassword(userID, newHash string) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	for i := range r.users {
-		if r.users[i].ID == userID {
-			r.users[i].PasswordHash = newHash
-			r.users[i].UpdatedAt = time.Now()
-			return nil
-		}
+	result, err := r.db.Exec(
+		"UPDATE users SET password_hash=$1, updated_at=NOW() WHERE id=$2",
+		newHash, userID,
+	)
+	if err != nil {
+		return err
 	}
-	return ErrUserNotFound
+	rowsAffected, _ := result.RowsAffected()
+	if rowsAffected == 0 {
+		return ErrUserNotFound
+	}
+	return nil
 }
