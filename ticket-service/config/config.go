@@ -3,8 +3,9 @@ package config
 import "os"
 
 type Config struct {
-	Port      string
-	JWTSecret string
+	Port        string
+	JWTSecret   string
+	DatabaseURL string
 }
 
 func Load() *Config {
@@ -16,8 +17,13 @@ func Load() *Config {
 	if secret == "" {
 		secret = "dev-secret-change-in-production"
 	}
+	dbURL := os.Getenv("DATABASE_URL")
+	if dbURL == "" {
+		dbURL = "postgres://postgres:postgres@localhost:5432/ticketbooking_tickets?sslmode=disable"
+	}
 	return &Config{
-		Port:      port,
-		JWTSecret: secret,
+		Port:        port,
+		JWTSecret:   secret,
+		DatabaseURL: dbURL,
 	}
 }
