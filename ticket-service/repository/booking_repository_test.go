@@ -6,7 +6,7 @@ import (
 	"github.com/ticketbooking/ticket-service/models"
 )
 
-func newTestBookingRepo() *BookingRepository {
+func newTestBookingRepo() *InMemoryBookingRepository {
 	return NewBookingRepository()
 }
 

@@ -6,7 +6,7 @@ import (
 	"github.com/ticketbooking/ticket-service/models"
 )
 
-func newTestTicketRepo() *TicketRepository {
+func newTestTicketRepo() *InMemoryTicketRepository {
 	repo := NewTicketRepository()
 	repo.Seed()
 	return repo

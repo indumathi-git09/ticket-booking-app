@@ -6,10 +6,10 @@ import (
 )
 
 type TicketService struct {
-	repo *repository.TicketRepository
+	repo repository.TicketRepositoryInterface
 }
 
-func NewTicketService(repo *repository.TicketRepository) *TicketService {
+func NewTicketService(repo repository.TicketRepositoryInterface) *TicketService {
 	return &TicketService{repo: repo}
 }
 

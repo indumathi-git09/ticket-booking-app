@@ -1,8 +1,9 @@
 package repository
 
 import (
+	"database/sql"
 	"errors"
-	"sync"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -14,64 +15,99 @@ var (
 	ErrAlreadyCancelled = errors.New("booking already cancelled")
 )
 
-type BookingRepository struct {
-	mu       sync.RWMutex
-	bookings []models.Booking
+type BookingRepositoryInterface interface {
+	Create(booking *models.Booking) error
+	FindByID(id string) (*models.Booking, error)
+	FindByUserID(userID string) ([]models.Booking, error)
+	Cancel(id string) error
+	Seed()
 }
 
-func NewBookingRepository() *BookingRepository {
-	return &BookingRepository{bookings: []models.Booking{}}
+type BookingRepository struct {
+	db *sql.DB
+}
+
+func NewPostgresBookingRepository(db *sql.DB) *BookingRepository {
+	return &BookingRepository{db: db}
 }
 
 func (r *BookingRepository) Create(booking *models.Booking) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
 	if booking.ID == "" {
 		booking.ID = "booking-" + uuid.New().String()[:8]
 	}
 	booking.BookingDate = time.Now()
 	booking.BookingStatus = "Active"
-	r.bookings = append(r.bookings, *booking)
+
+	err := r.db.QueryRow(
+		`INSERT INTO bookings (id, user_id, ticket_id, seats_booked, booking_status, booking_date, total_price)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7)
+		 RETURNING id, booking_date, booking_status`,
+		booking.ID, booking.UserID, booking.TicketID, booking.SeatsBooked, booking.BookingStatus, booking.BookingDate, booking.TotalPrice,
+	).Scan(&booking.ID, &booking.BookingDate, &booking.BookingStatus)
+
+	if err != nil {
+		return fmt.Errorf("create booking: %w", err)
+	}
 	return nil
 }
 
 func (r *BookingRepository) FindByID(id string) (*models.Booking, error) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	for i := range r.bookings {
-		if r.bookings[i].ID == id {
-			return &r.bookings[i], nil
-		}
+	var b models.Booking
+	err := r.db.QueryRow(
+		"SELECT id, user_id, ticket_id, seats_booked, booking_status, booking_date, total_price FROM bookings WHERE id = $1",
+		id,
+	).Scan(&b.ID, &b.UserID, &b.TicketID, &b.SeatsBooked, &b.BookingStatus, &b.BookingDate, &b.TotalPrice)
+	if err == sql.ErrNoRows {
+		return nil, ErrBookingNotFound
 	}
-	return nil, ErrBookingNotFound
+	if err != nil {
+		return nil, fmt.Errorf("query booking by id: %w", err)
+	}
+	return &b, nil
 }
 
 func (r *BookingRepository) FindByUserID(userID string) ([]models.Booking, error) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	var results []models.Booking
-	for _, b := range r.bookings {
-		if b.UserID == userID {
-			results = append(results, b)
+	rows, err := r.db.Query(
+		"SELECT id, user_id, ticket_id, seats_booked, booking_status, booking_date, total_price FROM bookings WHERE user_id = $1",
+		userID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("query bookings by user: %w", err)
+	}
+	defer rows.Close()
+
+	var bookings []models.Booking
+	for rows.Next() {
+		var b models.Booking
+		if err := rows.Scan(&b.ID, &b.UserID, &b.TicketID, &b.SeatsBooked, &b.BookingStatus, &b.BookingDate, &b.TotalPrice); err != nil {
+			return nil, fmt.Errorf("scan booking: %w", err)
 		}
+		bookings = append(bookings, b)
 	}
-	if results == nil {
-		results = []models.Booking{}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate bookings: %w", err)
 	}
-	return results, nil
+	if bookings == nil {
+		bookings = []models.Booking{}
+	}
+	return bookings, nil
 }
 
 func (r *BookingRepository) Cancel(id string) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	for i := range r.bookings {
-		if r.bookings[i].ID == id {
-			if r.bookings[i].BookingStatus == "Cancelled" {
-				return ErrAlreadyCancelled
-			}
-			r.bookings[i].BookingStatus = "Cancelled"
-			return nil
-		}
+	result, err := r.db.Exec(
+		"UPDATE bookings SET booking_status = 'Cancelled' WHERE id = $1 AND booking_status != 'Cancelled'",
+		id,
+	)
+	if err != nil {
+		return fmt.Errorf("cancel booking: %w", err)
 	}
-	return ErrBookingNotFound
+	rowsAffected, _ := result.RowsAffected()
+	if rowsAffected == 0 {
+		return ErrAlreadyCancelled
+	}
+	return nil
+}
+
+func (r *BookingRepository) Seed() {
+	// Seed is handled by db.Seed in main.go; no-op for PostgreSQL repo
 }

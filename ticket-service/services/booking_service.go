@@ -12,11 +12,11 @@ var (
 )
 
 type BookingService struct {
-	bookingRepo *repository.BookingRepository
-	ticketRepo  *repository.TicketRepository
+	bookingRepo repository.BookingRepositoryInterface
+	ticketRepo  repository.TicketRepositoryInterface
 }
 
-func NewBookingService(bookingRepo *repository.BookingRepository, ticketRepo *repository.TicketRepository) *BookingService {
+func NewBookingService(bookingRepo repository.BookingRepositoryInterface, ticketRepo repository.TicketRepositoryInterface) *BookingService {
 	return &BookingService{
 		bookingRepo: bookingRepo,
 		ticketRepo:  ticketRepo,
