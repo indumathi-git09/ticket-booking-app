@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/ticketbooking/user-service/config"
+	"github.com/ticketbooking/user-service/db"
 	"github.com/ticketbooking/user-service/handlers"
 	"github.com/ticketbooking/user-service/middleware"
 	"github.com/ticketbooking/user-service/repository"
@@ -14,9 +15,19 @@ import (
 func main() {
 	cfg := config.Load()
 
-	userRepo := repository.NewUserRepository()
-	userRepo.Seed()
+	database, err := db.Connect(cfg.DatabaseURL)
+	if err != nil {
+		log.Fatalf("Failed to connect to database: %v", err)
+	}
+	defer database.Close()
 
+	if err := db.Schema(database); err != nil {
+		log.Fatalf("Failed to create schema: %v", err)
+	}
+
+	db.Seed(database)
+
+	userRepo := repository.NewPostgresUserRepository(database)
 	userService := services.NewUserService(userRepo, cfg.JWTSecret)
 	userHandler := handlers.NewUserHandler(userService)
 
