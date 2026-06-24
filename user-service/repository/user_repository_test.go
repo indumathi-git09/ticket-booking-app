@@ -6,7 +6,7 @@ import (
 	"github.com/ticketbooking/user-service/models"
 )
 
-func newTestRepo() *UserRepository {
+func newTestRepo() UserRepositoryInterface {
 	repo := NewUserRepository()
 	repo.Seed()
 	return repo

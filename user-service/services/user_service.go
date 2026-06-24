@@ -17,11 +17,11 @@ var (
 )
 
 type UserService struct {
-	repo      *repository.UserRepository
+	repo      repository.UserRepositoryInterface
 	jwtSecret string
 }
 
-func NewUserService(repo *repository.UserRepository, jwtSecret string) *UserService {
+func NewUserService(repo repository.UserRepositoryInterface, jwtSecret string) *UserService {
 	return &UserService{repo: repo, jwtSecret: jwtSecret}
 }
 

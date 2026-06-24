@@ -13,11 +13,22 @@ var (
 	ErrEmailAlreadyExists = errors.New("email already exists")
 )
 
+// UserRepositoryInterface defines the contract for user data access.
+type UserRepositoryInterface interface {
+	FindByEmail(email string) (*models.User, error)
+	FindByID(id string) (*models.User, error)
+	FindAll() ([]models.User, error)
+	Create(user *models.User) error
+	Update(user *models.User) error
+	UpdatePassword(userID, newHash string) error
+	Seed()
+}
+
 type UserRepository struct {
 	db *sql.DB
 }
 
-func NewUserRepository(db *sql.DB) *UserRepository {
+func NewPostgresUserRepository(db *sql.DB) *UserRepository {
 	return &UserRepository{db: db}
 }
 
