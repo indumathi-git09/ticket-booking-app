@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/ticketbooking/ticket-service/config"
+	"github.com/ticketbooking/ticket-service/db"
 	"github.com/ticketbooking/ticket-service/handlers"
 	"github.com/ticketbooking/ticket-service/middleware"
 	"github.com/ticketbooking/ticket-service/repository"
@@ -14,9 +15,20 @@ import (
 func main() {
 	cfg := config.Load()
 
-	ticketRepo := repository.NewTicketRepository()
-	ticketRepo.Seed()
-	bookingRepo := repository.NewBookingRepository()
+	database, err := db.Connect(cfg.DatabaseURL)
+	if err != nil {
+		log.Fatalf("Failed to connect to database: %v", err)
+	}
+	defer database.Close()
+
+	if err := db.Schema(database); err != nil {
+		log.Fatalf("Failed to create schema: %v", err)
+	}
+
+	db.Seed(database)
+
+	ticketRepo := repository.NewPostgresTicketRepository(database)
+	bookingRepo := repository.NewPostgresBookingRepository(database)
 
 	ticketService := services.NewTicketService(ticketRepo)
 	bookingService := services.NewBookingService(bookingRepo, ticketRepo)
