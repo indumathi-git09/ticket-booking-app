@@ -6,6 +6,11 @@ type Config struct {
 	Port        string
 	JWTSecret   string
 	DatabaseURL string
+	SMTPHost    string
+	SMTPPort    string
+	SMTPUsername string
+	SMTPPassword string
+	SMTPFrom    string
 }
 
 func Load() *Config {
@@ -19,11 +24,36 @@ func Load() *Config {
 	}
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
-		dbURL = "postgres://postgres:postgres@localhost:5432/ticketbooking_tickets?sslmode=disable"
+		dbURL = "postgres://postgres:root@localhost:5432/ticketbooking_tickets?sslmode=disable"
+	}
+	smtpHost := os.Getenv("SMTP_HOST")
+	if smtpHost == "" {
+		smtpHost = "smtp.office365.com"
+	}
+	smtpPort := os.Getenv("SMTP_PORT")
+	if smtpPort == "" {
+		smtpPort = "587"
+	}
+	smtpUsername := os.Getenv("SMTP_USERNAME")
+	if smtpUsername == "" {
+		smtpUsername = "indumathi@neelitech.com"
+	}
+	smtpPassword := os.Getenv("SMTP_PASSWORD")
+	if smtpPassword == "" {
+		smtpPassword = "L@kchintu1"
+	}
+	smtpFrom := os.Getenv("SMTP_FROM")
+	if smtpFrom == "" {
+		smtpFrom = "indumathi@neelitech.com"
 	}
 	return &Config{
 		Port:        port,
 		JWTSecret:   secret,
 		DatabaseURL: dbURL,
+		SMTPHost:    smtpHost,
+		SMTPPort:    smtpPort,
+		SMTPUsername: smtpUsername,
+		SMTPPassword: smtpPassword,
+		SMTPFrom:    smtpFrom,
 	}
 }

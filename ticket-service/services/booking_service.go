@@ -2,7 +2,9 @@ package services
 
 import (
 	"errors"
+	"log"
 
+	"github.com/ticketbooking/ticket-service/email"
 	"github.com/ticketbooking/ticket-service/models"
 	"github.com/ticketbooking/ticket-service/repository"
 )
@@ -14,16 +16,18 @@ var (
 type BookingService struct {
 	bookingRepo repository.BookingRepositoryInterface
 	ticketRepo  repository.TicketRepositoryInterface
+	emailSender *email.Sender
 }
 
-func NewBookingService(bookingRepo repository.BookingRepositoryInterface, ticketRepo repository.TicketRepositoryInterface) *BookingService {
+func NewBookingService(bookingRepo repository.BookingRepositoryInterface, ticketRepo repository.TicketRepositoryInterface, emailSender *email.Sender) *BookingService {
 	return &BookingService{
 		bookingRepo: bookingRepo,
 		ticketRepo:  ticketRepo,
+		emailSender: emailSender,
 	}
 }
 
-func (s *BookingService) CreateBooking(userID, ticketID string, seatsBooked int) (*models.Booking, error) {
+func (s *BookingService) CreateBooking(userID, ticketID, userEmail string, seatsBooked int) (*models.Booking, error) {
 	ticket, err := s.ticketRepo.FindByID(ticketID)
 	if err != nil {
 		return nil, err
@@ -44,6 +48,25 @@ func (s *BookingService) CreateBooking(userID, ticketID string, seatsBooked int)
 	if err := s.bookingRepo.Create(booking); err != nil {
 		s.ticketRepo.IncrementSeats(ticketID, seatsBooked)
 		return nil, err
+	}
+
+	// Send confirmation email (fire and forget — log error, don't fail booking)
+	if s.emailSender != nil && userEmail != "" {
+		go func() {
+			err := s.emailSender.SendBookingConfirmation(
+				userEmail,
+				booking.ID,
+				ticket.Source,
+				ticket.Destination,
+				ticket.TravelDate,
+				ticket.TicketType,
+				booking.SeatsBooked,
+				booking.TotalPrice,
+			)
+			if err != nil {
+				log.Printf("Failed to send booking confirmation email: %v", err)
+			}
+		}()
 	}
 
 	return booking, nil

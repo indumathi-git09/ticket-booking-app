@@ -10,12 +10,12 @@ func newTestBookingService() *BookingService {
 	ticketRepo := repository.NewTicketRepository()
 	ticketRepo.Seed()
 	bookingRepo := repository.NewBookingRepository()
-	return NewBookingService(bookingRepo, ticketRepo)
+	return NewBookingService(bookingRepo, ticketRepo, nil)
 }
 
 func TestCreateBooking(t *testing.T) {
 	svc := newTestBookingService()
-	booking, err := svc.CreateBooking("user-1", "ticket-1", 2)
+	booking, err := svc.CreateBooking("user-1", "ticket-1", "user1@example.com", 2)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
@@ -32,7 +32,7 @@ func TestCreateBooking(t *testing.T) {
 
 func TestCreateBookingInsufficientSeats(t *testing.T) {
 	svc := newTestBookingService()
-	_, err := svc.CreateBooking("user-1", "ticket-1", 999)
+	_, err := svc.CreateBooking("user-1", "ticket-1", "user1@example.com", 999)
 	if err == nil {
 		t.Fatal("expected error for insufficient seats")
 	}
@@ -40,7 +40,7 @@ func TestCreateBookingInsufficientSeats(t *testing.T) {
 
 func TestCreateBookingNonexistentTicket(t *testing.T) {
 	svc := newTestBookingService()
-	_, err := svc.CreateBooking("user-1", "nonexistent", 1)
+	_, err := svc.CreateBooking("user-1", "nonexistent", "user1@example.com", 1)
 	if err == nil {
 		t.Fatal("expected error for nonexistent ticket")
 	}
@@ -48,9 +48,9 @@ func TestCreateBookingNonexistentTicket(t *testing.T) {
 
 func TestGetUserBookings(t *testing.T) {
 	svc := newTestBookingService()
-	svc.CreateBooking("user-1", "ticket-1", 1)
-	svc.CreateBooking("user-2", "ticket-2", 1)
-	svc.CreateBooking("user-1", "ticket-3", 2)
+	svc.CreateBooking("user-1", "ticket-1", "user1@example.com", 1)
+	svc.CreateBooking("user-2", "ticket-2", "user2@example.com", 1)
+	svc.CreateBooking("user-1", "ticket-3", "user1@example.com", 2)
 
 	bookings, err := svc.GetUserBookings("user-1")
 	if err != nil {
@@ -63,7 +63,7 @@ func TestGetUserBookings(t *testing.T) {
 
 func TestGetBookingByID(t *testing.T) {
 	svc := newTestBookingService()
-	created, _ := svc.CreateBooking("user-1", "ticket-1", 1)
+	created, _ := svc.CreateBooking("user-1", "ticket-1", "user1@example.com", 1)
 	booking, err := svc.GetBookingByID(created.ID)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -75,7 +75,7 @@ func TestGetBookingByID(t *testing.T) {
 
 func TestGetBookingByIDWrongOwner(t *testing.T) {
 	svc := newTestBookingService()
-	created, _ := svc.CreateBooking("user-1", "ticket-1", 1)
+	created, _ := svc.CreateBooking("user-1", "ticket-1", "user1@example.com", 1)
 	_, err := svc.GetBookingByIDWithOwner(created.ID, "user-2")
 	if err == nil {
 		t.Fatal("expected error when accessing another user's booking")
@@ -84,7 +84,7 @@ func TestGetBookingByIDWrongOwner(t *testing.T) {
 
 func TestCancelBooking(t *testing.T) {
 	svc := newTestBookingService()
-	created, _ := svc.CreateBooking("user-1", "ticket-1", 2)
+	created, _ := svc.CreateBooking("user-1", "ticket-1", "user1@example.com", 2)
 	err := svc.CancelBooking(created.ID, "user-1")
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -97,7 +97,7 @@ func TestCancelBooking(t *testing.T) {
 
 func TestCancelBookingWrongOwner(t *testing.T) {
 	svc := newTestBookingService()
-	created, _ := svc.CreateBooking("user-1", "ticket-1", 1)
+	created, _ := svc.CreateBooking("user-1", "ticket-1", "user1@example.com", 1)
 	err := svc.CancelBooking(created.ID, "user-2")
 	if err == nil {
 		t.Fatal("expected error when canceling another user's booking")
@@ -106,7 +106,7 @@ func TestCancelBookingWrongOwner(t *testing.T) {
 
 func TestCancelAlreadyCancelled(t *testing.T) {
 	svc := newTestBookingService()
-	created, _ := svc.CreateBooking("user-1", "ticket-1", 1)
+	created, _ := svc.CreateBooking("user-1", "ticket-1", "user1@example.com", 1)
 	svc.CancelBooking(created.ID, "user-1")
 	err := svc.CancelBooking(created.ID, "user-1")
 	if err == nil {

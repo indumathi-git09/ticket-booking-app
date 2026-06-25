@@ -18,13 +18,14 @@ func NewBookingHandler(service *services.BookingService) *BookingHandler {
 
 func (h *BookingHandler) CreateBooking(c *gin.Context) {
 	userID := c.GetString("user_id")
+	userEmail := c.GetString("email")
 	var req models.CreateBookingRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusUnprocessableEntity, gin.H{"error": err.Error()})
 		return
 	}
 
-	booking, err := h.service.CreateBooking(userID, req.TicketID, req.SeatsBooked)
+	booking, err := h.service.CreateBooking(userID, req.TicketID, userEmail, req.SeatsBooked)
 	if err != nil {
 		status := http.StatusInternalServerError
 		if err.Error() == "not enough available seats" {

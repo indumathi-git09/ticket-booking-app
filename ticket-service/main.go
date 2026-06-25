@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/ticketbooking/ticket-service/config"
 	"github.com/ticketbooking/ticket-service/db"
+	"github.com/ticketbooking/ticket-service/email"
 	"github.com/ticketbooking/ticket-service/handlers"
 	"github.com/ticketbooking/ticket-service/middleware"
 	"github.com/ticketbooking/ticket-service/repository"
@@ -32,7 +33,9 @@ func main() {
 	bookingRepo := repository.NewPostgresBookingRepository(database)
 
 	ticketService := services.NewTicketService(ticketRepo)
-	bookingService := services.NewBookingService(bookingRepo, ticketRepo)
+
+	emailSender := email.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUsername, cfg.SMTPPassword, cfg.SMTPFrom)
+	bookingService := services.NewBookingService(bookingRepo, ticketRepo, emailSender)
 
 	ticketHandler := handlers.NewTicketHandler(ticketService)
 	bookingHandler := handlers.NewBookingHandler(bookingService)
