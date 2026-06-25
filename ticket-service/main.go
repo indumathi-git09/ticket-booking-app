@@ -34,7 +34,7 @@ func main() {
 
 	ticketService := services.NewTicketService(ticketRepo)
 
-	emailSender := email.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUsername, cfg.SMTPPassword, cfg.SMTPFrom)
+	emailSender := email.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUsername, cfg.SMTPPassword, cfg.SMTPFrom, cfg.SMTPUsername)
 	bookingService := services.NewBookingService(bookingRepo, ticketRepo, emailSender)
 
 	ticketHandler := handlers.NewTicketHandler(ticketService)

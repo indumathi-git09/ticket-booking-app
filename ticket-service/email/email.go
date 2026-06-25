@@ -15,19 +15,22 @@ type Sender struct {
 	username string
 	password string
 	from     string
+	to       string
 }
 
-func NewSender(host, port, username, password, from string) *Sender {
+func NewSender(host, port, username, password, from, to string) *Sender {
 	return &Sender{
 		host:     host,
 		port:     port,
 		username: username,
 		password: password,
 		from:     from,
+		to:       to,
 	}
 }
 
-func (s *Sender) SendBookingConfirmation(to string, bookingID, source, destination, travelDate, ticketType string, seatsBooked int, totalPrice float64) error {
+func (s *Sender) SendBookingConfirmation(bookingID, source, destination, travelDate, ticketType string, seatsBooked int, totalPrice float64) error {
+	to := s.to
 	subject := fmt.Sprintf("Booking Confirmation - %s", bookingID)
 
 	body := strings.Builder{}

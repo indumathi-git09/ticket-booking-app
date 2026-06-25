@@ -51,10 +51,9 @@ func (s *BookingService) CreateBooking(userID, ticketID, userEmail string, seats
 	}
 
 	// Send confirmation email (fire and forget — log error, don't fail booking)
-	if s.emailSender != nil && userEmail != "" {
+	if s.emailSender != nil {
 		go func() {
 			err := s.emailSender.SendBookingConfirmation(
-				userEmail,
 				booking.ID,
 				ticket.Source,
 				ticket.Destination,
