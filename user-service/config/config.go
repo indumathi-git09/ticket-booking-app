@@ -19,7 +19,7 @@ func Load() *Config {
 	}
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
-		dbURL = "postgres://postgres:postgres@localhost:5432/ticketbooking_users?sslmode=disable"
+		dbURL = "postgres://postgres:root@localhost:5432/ticketbooking_users?sslmode=disable"
 	}
 	return &Config{
 		Port:        port,
