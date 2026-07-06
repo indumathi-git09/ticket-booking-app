@@ -34,15 +34,22 @@ func main() {
 
 	ticketService := services.NewTicketService(ticketRepo)
 
-	emailSender := email.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUsername, cfg.SMTPPassword, cfg.SMTPFrom, cfg.SMTPUsername)
+	emailSender := email.NewSender(cfg.SMTPHost, cfg.SMTPPort, cfg.SMTPUsername, cfg.SMTPPassword, cfg.SMTPFrom, cfg.SMTPUsername, cfg.BaseURL, cfg.ActionableOriginator)
 	bookingService := services.NewBookingService(bookingRepo, ticketRepo, emailSender)
 
 	ticketHandler := handlers.NewTicketHandler(ticketService)
 	bookingHandler := handlers.NewBookingHandler(bookingService)
+	actionableHandler := handlers.NewActionableHandler(bookingService, ticketRepo, cfg.ActionToken)
 
 	r := gin.Default()
 
 	r.GET("/api/tickets/search", ticketHandler.Search)
+
+	// Unauthenticated — callable from Outlook Actionable Message
+	actionable := r.Group("/api/v1/actionable")
+	{
+		actionable.POST("/cancel", actionableHandler.Cancel)
+	}
 
 	protected := r.Group("")
 	protected.Use(middleware.AuthMiddleware(cfg.JWTSecret))

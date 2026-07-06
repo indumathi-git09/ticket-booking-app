@@ -3,14 +3,17 @@ package config
 import "os"
 
 type Config struct {
-	Port        string
-	JWTSecret   string
-	DatabaseURL string
-	SMTPHost    string
-	SMTPPort    string
-	SMTPUsername string
-	SMTPPassword string
-	SMTPFrom    string
+	Port                 string
+	JWTSecret            string
+	DatabaseURL          string
+	SMTPHost             string
+	SMTPPort             string
+	SMTPUsername         string
+	SMTPPassword         string
+	SMTPFrom             string
+	BaseURL              string // Public URL for actionable message callbacks (e.g., https://ticket.example.com)
+	ActionToken          string // Secret token for actionable message callback auth
+	ActionableOriginator string // Microsoft developer dashboard GUID for actionable messages
 }
 
 func Load() *Config {
@@ -47,13 +50,16 @@ func Load() *Config {
 		smtpFrom = "indumathi@neelitech.com"
 	}
 	return &Config{
-		Port:        port,
-		JWTSecret:   secret,
-		DatabaseURL: dbURL,
-		SMTPHost:    smtpHost,
-		SMTPPort:    smtpPort,
-		SMTPUsername: smtpUsername,
-		SMTPPassword: smtpPassword,
-		SMTPFrom:    smtpFrom,
+		Port:                 port,
+		JWTSecret:            secret,
+		DatabaseURL:          dbURL,
+		SMTPHost:             smtpHost,
+		SMTPPort:             smtpPort,
+		SMTPUsername:         smtpUsername,
+		SMTPPassword:         smtpPassword,
+		SMTPFrom:             smtpFrom,
+		BaseURL:              os.Getenv("BASE_URL"),
+		ActionToken:          os.Getenv("ACTION_TOKEN"),
+		ActionableOriginator: os.Getenv("ACTIONABLE_ORIGINATOR"),
 	}
 }

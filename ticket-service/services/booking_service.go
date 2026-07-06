@@ -61,6 +61,7 @@ func (s *BookingService) CreateBooking(userID, ticketID, userEmail string, seats
 				ticket.TicketType,
 				booking.SeatsBooked,
 				booking.TotalPrice,
+				userEmail,
 			)
 			if err != nil {
 				log.Printf("Failed to send booking confirmation email: %v", err)
